@@ -74,6 +74,17 @@ export const fields = {
     { displayName: 'VAT Exemption', name: 'vatExemption', type: 'options', default: 'none', options: VAT_OPTIONS },
     toVatExemption,
   ),
+  vatRate: field(
+    {
+      displayName: 'VAT Rate (%)',
+      name: 'vatRate',
+      type: 'number',
+      default: 0,
+      typeOptions: { minValue: 0, maxValue: 99, numberPrecision: 2 },
+      hint: '0 lets Dougs apply the default rate of the category',
+    },
+    (v) => (Number(v ?? 0) > 0 ? Number(v) / 100 : undefined),
+  ),
   distance: field({ displayName: 'Distance (Km)', name: 'distance', type: 'number', default: 0, required: true }, (v) =>
     Math.round(Number(v)),
   ),
@@ -113,7 +124,7 @@ export const fields = {
       type: 'string',
       default: 'data',
       required: true,
-      hint: 'The name of the input binary field containing the invoice file',
+      hint: 'The name of the input binary field containing the file (PDF, JPEG or PNG)',
     },
     (v) => String(v),
   ),

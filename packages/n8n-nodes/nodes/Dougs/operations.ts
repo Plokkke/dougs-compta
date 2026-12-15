@@ -28,13 +28,20 @@ export type OperationDefinition = {
 const companyAndOperation = (context: IExecuteFunctions, item: number) =>
   [fields.companyId.read(context, item), fields.operationId.read(context, item)] as const;
 
+async function readFile(context: IExecuteFunctions, item: number, defaultName: string) {
+  const property = fields.binaryPropertyName.read(context, item);
+  const binary = context.helpers.assertBinaryData(item, property);
+  const content = await context.helpers.getBinaryDataBuffer(item, property);
+  return { fileName: binary.fileName ?? defaultName, content };
+}
+
 const BOOKKEEPING_OPERATIONS: OperationDefinition[] = [
   {
     resource: 'expense',
     value: 'create',
     name: 'Create',
     action: 'Create an expense',
-    fields: ['companyId', 'date', 'memo', 'amount', 'categoryId', 'partnerId', 'vatExemption'],
+    fields: ['companyId', 'date', 'memo', 'amount', 'categoryId', 'partnerId', 'vatExemption', 'vatRate'],
     run: (client, context, item) =>
       client.registerExpense(fields.companyId.read(context, item), {
         date: fields.date.read(context, item),
@@ -43,7 +50,17 @@ const BOOKKEEPING_OPERATIONS: OperationDefinition[] = [
         categoryId: fields.categoryId.read(context, item),
         partnerId: fields.partnerId.read(context, item),
         vatExemption: fields.vatExemption.read(context, item),
+        vatRate: fields.vatRate.read(context, item),
       }),
+  },
+  {
+    resource: 'expense',
+    value: 'updateAmount',
+    name: 'Update Amount',
+    action: 'Update the amount of an expense',
+    fields: ['companyId', 'operationId', 'amount'],
+    run: (client, context, item) =>
+      client.updateExpenseAmount(...companyAndOperation(context, item), fields.amount.read(context, item)),
   },
   {
     resource: 'mileageAllowance',
@@ -88,20 +105,25 @@ const BOOKKEEPING_OPERATIONS: OperationDefinition[] = [
     },
   },
   {
+    resource: 'operation',
+    value: 'attachFile',
+    name: 'Attach File',
+    action: 'Attach a file to an operation',
+    fields: ['companyId', 'operationId', 'binaryPropertyName'],
+    run: async (client, context, item) => {
+      const { fileName, content } = await readFile(context, item, 'document.pdf');
+      return client.attachFile(...companyAndOperation(context, item), fileName, content);
+    },
+  },
+  {
     resource: 'vendorInvoice',
     value: 'upload',
     name: 'Upload',
     action: 'Upload a vendor invoice',
     fields: ['companyId', 'binaryPropertyName'],
     run: async (client, context, item) => {
-      const property = fields.binaryPropertyName.read(context, item);
-      const binary = context.helpers.assertBinaryData(item, property);
-      const content = await context.helpers.getBinaryDataBuffer(item, property);
-      return client.uploadVendorInvoice(
-        fields.companyId.read(context, item),
-        binary.fileName ?? 'invoice.pdf',
-        content,
-      );
+      const { fileName, content } = await readFile(context, item, 'invoice.pdf');
+      return client.uploadVendorInvoice(fields.companyId.read(context, item), fileName, content);
     },
   },
 ];

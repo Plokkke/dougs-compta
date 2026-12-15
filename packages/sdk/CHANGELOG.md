@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- `ExpenseInput.vatRate` books an expense with an explicit VAT rate (`0.2` for 20 %); the net amount and the VAT are
+  split as Dougs rounds them.
+- `updateExpenseAmount` gives a single-category expense a new total, keeping its VAT treatment: useful when a foreign
+  currency expense is booked first and its euro amount is known once the bank has debited it.
+- `attachFile` attaches a receipt or any other proof directly to an operation, as the web app's document button does.
+
 ## 1.1.0
 
 ### Added
