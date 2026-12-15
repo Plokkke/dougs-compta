@@ -13,13 +13,13 @@ This node is not verified by n8n (it relies on its SDK at runtime). From n8n 3.0
 
 ## Operations
 
-| Resource          | Operations                   |
-| ----------------- | ---------------------------- |
-| Expense           | Create                       |
-| Mileage Allowance | Create                       |
-| Operation         | Validate, Invalidate, Delete |
-| Session           | Request Code, Verify Code    |
-| Vendor Invoice    | Upload (PDF, JPEG, PNG)      |
+| Resource          | Operations                                                 |
+| ----------------- | ---------------------------------------------------------- |
+| Expense           | Create, Update Amount                                      |
+| Mileage Allowance | Create                                                     |
+| Operation         | Validate, Invalidate, Delete, Attach File (PDF, JPEG, PNG) |
+| Session           | Request Code, Verify Code                                  |
+| Vendor Invoice    | Upload (PDF, JPEG, PNG)                                    |
 
 Companies, cars, partners and expense categories are picked from searchable lists. Amounts are typed in euros and sent
 as integer cents; dates keep the calendar day chosen in the picker. With **Continue On Fail**, a failing item outputs

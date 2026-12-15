@@ -17,6 +17,8 @@ export type ExpenseInput = {
   partnerId: number;
   /** `true` for a plain exemption, or the reason Dougs expects. */
   vatExemption?: boolean | VatExemptionReason;
+  /** VAT rate as a fraction (`0.2` for 20 %); left out, Dougs applies the default of the category. */
+  vatRate?: number;
 };
 
 export type MileageInput = {
@@ -39,7 +41,8 @@ export function assertIsoDate(date: string): IsoDate {
 }
 
 export function expensePayload(expense: ExpenseInput) {
-  const amount = centsToEuros(assertCents(expense.amountCents, 'amountCents'));
+  const amountCents = assertCents(expense.amountCents, 'amountCents');
+  const amount = centsToEuros(amountCents);
   return {
     type: 'expense',
     date: assertIsoDate(expense.date),
@@ -47,7 +50,7 @@ export function expensePayload(expense: ExpenseInput) {
     amount,
     attachments: [],
     breakdowns: [
-      { amount, categoryId: expense.categoryId, ...vatExemptionFields(amount, expense.vatExemption) },
+      { amount, categoryId: expense.categoryId, ...expenseVatFields(amountCents, expense) },
       {
         amount: 0,
         categoryId: COUNTERPART_CATEGORY_ID,
@@ -55,6 +58,33 @@ export function expensePayload(expense: ExpenseInput) {
         associationData: { partnerId: expense.partnerId },
       },
     ],
+  };
+}
+
+function expenseVatFields(amountCents: Cents, expense: ExpenseInput) {
+  if (expense.vatRate === undefined) {
+    return vatExemptionFields(centsToEuros(amountCents), expense.vatExemption);
+  }
+  if (expense.vatExemption) {
+    throw new RangeError('an expense is either exempt from VAT or has a VAT rate, not both');
+  }
+  return vatRateFields(amountCents, assertVatRate(expense.vatRate));
+}
+
+function assertVatRate(rate: number): number {
+  if (!Number.isFinite(rate) || rate < 0 || rate >= 1) {
+    throw new RangeError(`vatRate must be a fraction between 0 and 1 (0.2 for 20 %), got ${rate}`);
+  }
+  return rate;
+}
+
+/** Splits a VAT-inclusive amount the way Dougs stores it: the net amount is rounded, the VAT is the rest. */
+function vatRateFields(amountCents: Cents, vatRate: number) {
+  const netCents = Math.round(amountCents / (1 + vatRate));
+  return {
+    vatRate,
+    vatAmount: centsToEuros(amountCents - netCents),
+    amountExcludingTaxesWithRecoverageRate: centsToEuros(netCents),
   };
 }
 
@@ -90,6 +120,35 @@ export function mileagePayload(mileage: MileageInput) {
 }
 
 type Plain = Record<string, unknown>;
+
+/**
+ * The changes that give a single-category expense a new total, keeping its VAT treatment: the category line and the
+ * partner counterpart both take the new amount, and the VAT split is computed again from the rate already booked.
+ */
+export function expenseAmountChanges(operation: { type: string; breakdowns: Plain[] }, amountCents: Cents) {
+  if (operation.type !== 'expense') {
+    throw new RangeError(`only an expense can change amount, got an operation of type "${operation.type}"`);
+  }
+  const lines = operation.breakdowns.filter((breakdown) => !breakdown.isCounterpart);
+  if (lines.length !== 1) {
+    throw new RangeError(`only an expense booked on a single category can change amount, got ${lines.length}`);
+  }
+  const amount = centsToEuros(assertCents(amountCents, 'amountCents'));
+  return {
+    amount,
+    breakdowns: operation.breakdowns.map((breakdown) =>
+      breakdown.isCounterpart
+        ? { ...breakdown, amount }
+        : { ...breakdown, amount, ...lineVatFields(amountCents, breakdown) },
+    ),
+  };
+}
+
+function lineVatFields(amountCents: Cents, line: Plain) {
+  return typeof line.vatRate === 'number' && line.vatRate > 0
+    ? vatRateFields(amountCents, line.vatRate)
+    : { vatAmount: 0, amountExcludingTaxesWithRecoverageRate: centsToEuros(amountCents) };
+}
 
 const isPlain = (value: unknown): value is Plain =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

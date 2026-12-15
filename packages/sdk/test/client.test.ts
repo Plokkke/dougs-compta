@@ -80,6 +80,28 @@ describe('DougsClient', () => {
     expect(requests[1]?.url.searchParams.get('filename')).toBe('invoice.pdf');
   });
 
+  it('attaches a file to an operation as multipart form data', async () => {
+    const { client, requests } = dougs(loginReply(), json(operation(9)));
+
+    await expect(client.attachFile(42, 9, 'proof.png', new Uint8Array([1]))).resolves.toMatchObject({ id: 9 });
+    expect(requests[1]?.method).toBe('POST');
+    expect(requests[1]?.url.pathname).toBe(
+      '/companies/42/operations/9/source-document-attachments/actions/create-from-formdata',
+    );
+    expect(requests[1]?.body).toBeInstanceOf(FormData);
+  });
+
+  it('changes the amount of an expense by posting its full state back', async () => {
+    const booked = operation(9, { breakdowns: [{ id: 7, amount: 20, categoryId: 77, vatRate: null }] });
+    const { client, requests } = dougs(loginReply(), json(booked), json(operation(9, { amount: 18.42 })));
+
+    await client.updateExpenseAmount(42, 9, 1842);
+    expect(requests[2]).toMatchObject({
+      method: 'POST',
+      body: { ...booked, amount: 18.42, breakdowns: [{ id: 7, amount: 18.42, vatAmount: 0 }] },
+    });
+  });
+
   it('rejects an unsupported invoice before any network call', async () => {
     const { client, requests } = dougs();
 

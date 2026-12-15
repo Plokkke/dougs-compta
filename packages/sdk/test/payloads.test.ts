@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { expensePayload, mergeDeep, mileagePayload, uploadMimeType } from '../src/payloads';
+import { expenseAmountChanges, expensePayload, mergeDeep, mileagePayload, uploadMimeType } from '../src/payloads';
 
 const expense = { date: '2026-03-31', memo: 'Train', amountCents: 1250, categoryId: 77, partnerId: 5 };
 
@@ -32,10 +32,51 @@ describe('expensePayload', () => {
     });
   });
 
+  it('splits a VAT-inclusive amount into net and VAT the way Dougs rounds it', () => {
+    const [breakdown] = expensePayload({ ...expense, amountCents: 343, vatRate: 0.2 }).breakdowns;
+    expect(breakdown).toMatchObject({ vatRate: 0.2, vatAmount: 0.57, amountExcludingTaxesWithRecoverageRate: 2.86 });
+  });
+
+  it('rejects a VAT rate that is not a fraction, or one combined with an exemption', () => {
+    expect(() => expensePayload({ ...expense, vatRate: 20 })).toThrow(/fraction/);
+    expect(() => expensePayload({ ...expense, vatRate: 0.2, vatExemption: true })).toThrow(/not both/);
+  });
+
   it('rejects fractional cents and non calendar dates before anything is sent', () => {
     expect(() => expensePayload({ ...expense, amountCents: 12.5 })).toThrow(/integer number of cents/);
     expect(() => expensePayload({ ...expense, date: '2026-03-31T22:00:00Z' })).toThrow(/YYYY-MM-DD/);
     expect(() => expensePayload({ ...expense, date: '2026-02-30' })).toThrow(/YYYY-MM-DD/);
+  });
+});
+
+describe('expenseAmountChanges', () => {
+  const counterpart = { id: 2, amount: 20, categoryId: 4, isCounterpart: true, vatRate: null };
+
+  it('sets the new total on the category line and the counterpart of an expense without VAT', () => {
+    const line = { id: 1, amount: 20, categoryId: 77, vatRate: null, vatAmount: 0 };
+    expect(expenseAmountChanges({ type: 'expense', breakdowns: [line, counterpart] }, 1842)).toEqual({
+      amount: 18.42,
+      breakdowns: [
+        { ...line, amount: 18.42, vatAmount: 0, amountExcludingTaxesWithRecoverageRate: 18.42 },
+        { ...counterpart, amount: 18.42 },
+      ],
+    });
+  });
+
+  it('recomputes the VAT split from the rate already booked', () => {
+    const line = { id: 1, amount: 12, categoryId: 77, vatRate: 0.2, vatAmount: 2 };
+    const [changed] = expenseAmountChanges({ type: 'expense', breakdowns: [counterpart, line] }, 343).breakdowns;
+    expect(changed).toEqual({ ...counterpart, amount: 3.43 });
+    expect(expenseAmountChanges({ type: 'expense', breakdowns: [line] }, 343).breakdowns[0]).toMatchObject({
+      vatAmount: 0.57,
+      amountExcludingTaxesWithRecoverageRate: 2.86,
+    });
+  });
+
+  it('refuses anything but an expense booked on a single category', () => {
+    const line = { amount: 10, categoryId: 77 };
+    expect(() => expenseAmountChanges({ type: 'bank', breakdowns: [line] }, 100)).toThrow(/only an expense/);
+    expect(() => expenseAmountChanges({ type: 'expense', breakdowns: [line, line] }, 100)).toThrow(/single category/);
   });
 });
 

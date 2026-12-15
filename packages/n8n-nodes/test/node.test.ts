@@ -13,9 +13,10 @@ describe('buildProperties', () => {
   const properties = buildProperties(OPERATIONS);
 
   it('shows each field only for the resource and operations that use it', () => {
-    expect(shownFor(properties, 'amount')).toEqual([{ resource: ['expense'], operation: ['create'] }]);
+    expect(shownFor(properties, 'amount')).toEqual([{ resource: ['expense'], operation: ['create', 'updateAmount'] }]);
     expect(shownFor(properties, 'operationId')).toEqual([
-      { resource: ['operation'], operation: ['validate', 'invalidate', 'delete'] },
+      { resource: ['expense'], operation: ['updateAmount'] },
+      { resource: ['operation'], operation: ['validate', 'invalidate', 'delete', 'attachFile'] },
     ]);
     expect(shownFor(properties, 'companyId')).toHaveLength(4);
   });
@@ -23,9 +24,9 @@ describe('buildProperties', () => {
   it('lists the operations of every resource', () => {
     const operations = properties.filter((p) => p.name === 'operation').map((p) => p.options?.map((o) => o.name));
     expect(operations).toEqual([
+      ['Create', 'Update Amount'],
       ['Create'],
-      ['Create'],
-      ['Validate', 'Invalidate', 'Delete'],
+      ['Validate', 'Invalidate', 'Delete', 'Attach File'],
       ['Request Code', 'Verify Code'],
       ['Upload'],
     ]);
@@ -54,6 +55,11 @@ describe('fields', () => {
   it('maps VAT options to the SDK exemption', () => {
     expect(fields.vatExemption.read(contextWith({ vatExemption: 'none' }), 0)).toBe(false);
     expect(fields.vatExemption.read(contextWith({ vatExemption: 'exempt' }), 0)).toBe(true);
+  });
+
+  it('turns the VAT percentage into a fraction, 0 meaning the category default', () => {
+    expect(fields.vatRate.read(contextWith({ vatRate: 20 }), 0)).toBe(0.2);
+    expect(fields.vatRate.read(contextWith({ vatRate: 0 }), 0)).toBeUndefined();
   });
 
   it('treats an empty car as none', () => {

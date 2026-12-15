@@ -2,7 +2,9 @@ import type { z } from 'zod';
 
 import { DougsSchemaError } from './errors';
 import { connection, HttpClient, type ConnectionOptions, type Query } from './http';
+import type { Cents } from './money';
 import {
+  expenseAmountChanges,
   expensePayload,
   mergeDeep,
   mileagePayload,
@@ -121,10 +123,13 @@ export class DougsClient {
   }
 
   /** Dougs has no PATCH: the full operation is read, merged with `changes` and posted back. */
-  async updateOperation(companyId: number, operationId: number, changes: Record<string, unknown>) {
-    const path = `/companies/${companyId}/operations/${operationId}`;
-    const current = await this.get(path, schemas.recordSchema);
-    return this.send('POST', path, schemas.operationSchema, { json: mergeDeep(current, changes), idempotent: true });
+  updateOperation(companyId: number, operationId: number, changes: Record<string, unknown>) {
+    return this.rewriteOperation(companyId, operationId, () => changes);
+  }
+
+  /** Gives a single-category expense a new total, its VAT split recomputed from the rate already booked. */
+  updateExpenseAmount(companyId: number, operationId: number, amountCents: Cents): Promise<schemas.Operation> {
+    return this.rewriteOperation(companyId, operationId, (current) => expenseAmountChanges(current, amountCents));
   }
 
   validateOperation(companyId: number, operationId: number): Promise<schemas.Operation> {
@@ -140,16 +145,37 @@ export class DougsClient {
   }
 
   async uploadVendorInvoice(companyId: number, fileName: string, content: Uint8Array): Promise<schemas.VendorInvoice> {
-    const form = new FormData();
-    form.append('file', new Blob([new Uint8Array(content)], { type: uploadMimeType(fileName) }), fileName);
     const query = { filename: fileName, type: 'attachment' };
+    const form = fileForm(fileName, content);
     return this.send('POST', `/companies/${companyId}/vendor-invoices`, schemas.vendorInvoiceSchema, { form, query });
+  }
+
+  /** Attaches a receipt or any other proof to an operation, like the web app's "add a document" button. */
+  attachFile(
+    companyId: number,
+    operationId: number,
+    fileName: string,
+    content: Uint8Array,
+  ): Promise<schemas.Operation> {
+    const path = `/companies/${companyId}/operations/${operationId}/source-document-attachments/actions/create-from-formdata`;
+    return this.send('POST', path, schemas.operationSchema, { form: fileForm(fileName, content) });
   }
 
   /** Downloads a stored document, given the `filePath` found on invoices and attachments. */
   async downloadFile(filePath: string): Promise<Uint8Array> {
     const response = await this.http.request('GET', filePath);
     return new Uint8Array(await response.arrayBuffer());
+  }
+
+  private async rewriteOperation(
+    companyId: number,
+    operationId: number,
+    changesFor: (current: schemas.Operation) => Record<string, unknown>,
+  ): Promise<schemas.Operation> {
+    const path = `/companies/${companyId}/operations/${operationId}`;
+    const current = await this.get(path, schemas.operationSchema);
+    const json = mergeDeep(current, changesFor(current));
+    return this.send('POST', path, schemas.operationSchema, { json, idempotent: true });
   }
 
   private createOperation(companyId: number, payload: unknown): Promise<schemas.Operation> {
@@ -172,4 +198,10 @@ export class DougsClient {
     }
     return result.data;
   }
+}
+
+function fileForm(fileName: string, content: Uint8Array): FormData {
+  const form = new FormData();
+  form.append('file', new Blob([new Uint8Array(content)], { type: uploadMimeType(fileName) }), fileName);
+  return form;
 }
