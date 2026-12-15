@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { expenseAmountChanges, expensePayload, mergeDeep, mileagePayload, uploadMimeType } from '../src/payloads';
+import {
+  expenseAmountChanges,
+  expensePayload,
+  mergeDeep,
+  mileagePayload,
+  uploadMimeType,
+  VAT_EXEMPTION_REASONS,
+} from '../src/payloads';
 
 const expense = { date: '2026-03-31', memo: 'Train', amountCents: 1250, categoryId: 77, partnerId: 5 };
 
@@ -19,16 +26,13 @@ describe('expensePayload', () => {
     });
   });
 
-  it('zeroes VAT on an exempt expense and passes the exemption reason', () => {
-    const [breakdown] = expensePayload({
-      ...expense,
-      vatExemption: 'exemption:outbound:outsideEuropeanUnion',
-    }).breakdowns;
+  it.each(VAT_EXEMPTION_REASONS)('zeroes VAT on an exempt expense and passes the reason %s', (reason) => {
+    const [breakdown] = expensePayload({ ...expense, vatExemption: reason }).breakdowns;
     expect(breakdown).toMatchObject({
       vatRate: null,
       vatAmount: 0,
       amountExcludingTaxesWithRecoverageRate: 12.5,
-      associationData: { vatExemptionReason: 'exemption:outbound:outsideEuropeanUnion' },
+      associationData: { vatExemptionReason: reason },
     });
   });
 

@@ -2,7 +2,13 @@ import { z } from 'zod';
 
 import { assertCents, centsToEuros, type Cents } from './money';
 
-export const VAT_EXEMPTION_REASONS = ['exemption:outbound:outsideEuropeanUnion'] as const;
+/** The reasons Dougs accepts for a purchase booked without VAT; validation fails while an exempt expense has none. */
+export const VAT_EXEMPTION_REASONS = [
+  'exemption:outbound:insideEuropeanUnion',
+  'exemption:outbound:outsideEuropeanUnion',
+  'exemption:outbound:nonApplicable',
+  'exemption:outbound:noAccountingDocument',
+] as const;
 
 export type VatExemptionReason = (typeof VAT_EXEMPTION_REASONS)[number];
 

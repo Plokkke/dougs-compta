@@ -40,10 +40,17 @@ function locator(name: string, displayName: string, searchListMethod: string, se
 /** Keeps the calendar day typed in the n8n date picker, whatever the timezone of the instance. */
 const toCalendarDate = (value: unknown): string => String(value ?? '').slice(0, 10);
 
+const VAT_EXEMPTION_LABELS: Record<VatExemptionReason, string> = {
+  'exemption:outbound:insideEuropeanUnion': 'Inside EU Purchase at 20%',
+  'exemption:outbound:outsideEuropeanUnion': 'Outside EU Purchase',
+  'exemption:outbound:nonApplicable': 'VAT Not Applicable',
+  'exemption:outbound:noAccountingDocument': 'Lost Supporting Documents',
+};
+
 const VAT_OPTIONS = [
   { name: 'No Exemption', value: 'none' },
-  { name: 'Exempt', value: 'exempt' },
-  { name: 'Purchase Outside EU', value: VAT_EXEMPTION_REASONS[0] },
+  { name: 'Exempt (No Reason)', value: 'exempt' },
+  ...VAT_EXEMPTION_REASONS.map((value) => ({ name: VAT_EXEMPTION_LABELS[value], value })),
 ];
 
 function toVatExemption(value: unknown): boolean | VatExemptionReason {

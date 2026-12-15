@@ -1,3 +1,4 @@
+import { VAT_EXEMPTION_REASONS } from '@plokkke/dougs-compta';
 import type { IExecuteFunctions, INodeProperties } from 'n8n-workflow';
 import { describe, expect, it } from 'vitest';
 
@@ -55,6 +56,14 @@ describe('fields', () => {
   it('maps VAT options to the SDK exemption', () => {
     expect(fields.vatExemption.read(contextWith({ vatExemption: 'none' }), 0)).toBe(false);
     expect(fields.vatExemption.read(contextWith({ vatExemption: 'exempt' }), 0)).toBe(true);
+    expect(fields.vatExemption.read(contextWith({ vatExemption: 'exemption:outbound:insideEuropeanUnion' }), 0)).toBe(
+      'exemption:outbound:insideEuropeanUnion',
+    );
+    expect(fields.vatExemption.property.options?.map((o) => ('value' in o ? o.value : ''))).toEqual([
+      'none',
+      'exempt',
+      ...VAT_EXEMPTION_REASONS,
+    ]);
   });
 
   it('turns the VAT percentage into a fraction, 0 meaning the category default', () => {
