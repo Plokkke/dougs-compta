@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+
+- `VAT_EXEMPTION_REASONS` lists the four reasons Dougs offers for a purchase without VAT: inside the European Union
+  (reverse charge at 20 %), outside the European Union, VAT not applicable, lost supporting documents. Dougs refuses to
+  validate an exempt expense that has no reason; the n8n node offers all four.
+
 ## 1.2.0
 
 ### Added
