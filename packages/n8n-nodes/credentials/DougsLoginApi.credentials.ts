@@ -6,7 +6,7 @@ import type {
   INodeProperties,
 } from 'n8n-workflow';
 
-import { DOUGS_BASE_URL, DougsClient } from '@plokkke/dougs-compta';
+import { DOUGS_BASE_URL, DougsClient, sessionCookie } from '@plokkke/dougs-compta';
 
 export class DougsLoginApi implements ICredentialType {
   name = 'dougsLoginApi';
@@ -27,7 +27,7 @@ export class DougsLoginApi implements ICredentialType {
       typeOptions: { password: true },
       default: '',
       description:
-        'Value of the auth_session cookie after logging in to app.dougs.fr. Required when Dougs asks for a code sent by email, which n8n cannot type.',
+        'Value of the __Host-auth_session cookie after logging in to app.dougs.fr. Required when Dougs asks for a code sent by email, which n8n cannot type.',
     },
   ];
 
@@ -36,7 +36,7 @@ export class DougsLoginApi implements ICredentialType {
     requestOptions: IHttpRequestOptions,
   ): Promise<IHttpRequestOptions> {
     const token = await new DougsClient({ auth: authFrom(credentials) }).sessionToken();
-    return { ...requestOptions, headers: { ...requestOptions.headers, Cookie: `auth_session=${token}` } };
+    return { ...requestOptions, headers: { ...requestOptions.headers, Cookie: sessionCookie(token) } };
   }
 
   test: ICredentialTestRequest = {

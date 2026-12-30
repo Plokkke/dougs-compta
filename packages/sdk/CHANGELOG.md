@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1
+
+### Fixed
+
+- Logging in works again: Dougs renamed its session cookie from `auth_session` to `__Host-auth_session`. Session tokens
+  saved before the change stay valid.
+
 ## 1.3.0
 
 ### Added

@@ -64,7 +64,7 @@ describe('HttpClient authentication', () => {
   const renewingAuth = (renewed: boolean) => {
     let generation = 0;
     return {
-      cookie: async () => `auth_session=token-${generation}`,
+      cookie: async () => `__Host-auth_session=token-${generation}`,
       renew: async () => (renewed ? ((generation += 1), true) : false),
     };
   };
@@ -74,7 +74,10 @@ describe('HttpClient authentication', () => {
     const { http } = client(api.fetch, renewingAuth(true));
 
     await expect(http.json('GET', '/x')).resolves.toEqual({ ok: true });
-    expect(api.requests.map((r) => r.headers.Cookie)).toEqual(['auth_session=token-0', 'auth_session=token-1']);
+    expect(api.requests.map((r) => r.headers.Cookie)).toEqual([
+      '__Host-auth_session=token-0',
+      '__Host-auth_session=token-1',
+    ]);
   });
 
   it('surfaces the 401 when the session cannot be renewed', async () => {

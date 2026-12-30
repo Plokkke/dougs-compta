@@ -7,7 +7,9 @@ import { json, noSleep, scriptedFetch, status, type Reply } from './fake-fetch';
 import { user } from './fixtures';
 
 const sessionCookie = (token: string) =>
-  new Response('{}', { headers: [['Set-Cookie', `auth_session=${token}; Domain=dougs.fr; Path=/; Max-Age=2592000`]] });
+  new Response('{}', {
+    headers: [['Set-Cookie', `__Host-auth_session=${token}; Domain=dougs.fr; Path=/; Max-Age=2592000`]],
+  });
 
 function dougs(onMfaChallenge: (() => Promise<string>) | undefined, ...replies: Reply[]) {
   const api = scriptedFetch(...replies);
@@ -50,12 +52,12 @@ describe('login with a second factor', () => {
       'POST /auth/api/mfa/verify',
       'GET /users/me',
     ]);
-    expect(requests[2]?.headers.Cookie).toBe('auth_session=pending');
+    expect(requests[2]?.headers.Cookie).toBe('__Host-auth_session=pending');
     expect(requests[3]).toMatchObject({
       body: { token: '517261', type: 'email' },
-      headers: { Cookie: 'auth_session=pending' },
+      headers: { Cookie: '__Host-auth_session=pending' },
     });
-    expect(requests[4]?.headers.Cookie).toBe('auth_session=verified');
+    expect(requests[4]?.headers.Cookie).toBe('__Host-auth_session=verified');
     expect(challenges).toHaveLength(1);
   });
 
@@ -102,10 +104,10 @@ describe('login with a second factor', () => {
 
     await client.getMe();
     expect(api.requests.map((r) => r.headers.Cookie)).toEqual([
-      'auth_session=saved',
+      '__Host-auth_session=saved',
       undefined,
-      'auth_session=fresh',
-      'auth_session=fresh',
+      '__Host-auth_session=fresh',
+      '__Host-auth_session=fresh',
     ]);
   });
 });
@@ -149,7 +151,7 @@ describe('login steps driven from outside', () => {
     });
     expect(api.requests[0]).toMatchObject({
       body: { token: '123456', type: 'email' },
-      headers: { Cookie: 'auth_session=pending' },
+      headers: { Cookie: '__Host-auth_session=pending' },
     });
   });
 

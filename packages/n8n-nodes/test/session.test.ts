@@ -10,7 +10,7 @@ const node = { name: 'Dougs', type: 'dougs', typeVersion: 1, position: [0, 0], p
 
 const cookie = (token: string) =>
   new Response('{}', {
-    headers: [['Set-Cookie', `auth_session=${token}; Path=/; Expires=Tue, 27 Oct 2026 05:04:01 GMT`]],
+    headers: [['Set-Cookie', `__Host-auth_session=${token}; Path=/; Expires=Tue, 27 Oct 2026 05:04:01 GMT`]],
   });
 
 function context(parameters: Record<string, unknown> = {}) {

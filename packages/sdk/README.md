@@ -11,7 +11,7 @@ npm install @plokkke/dougs-compta
 import { DougsClient } from '@plokkke/dougs-compta';
 
 const dougs = new DougsClient({ auth: { email: 'you@company.com', password: '...' } });
-// or reuse a browser session: new DougsClient({ auth: { sessionToken: '<auth_session cookie>' } })
+// or reuse a browser session: new DougsClient({ auth: { sessionToken: '<__Host-auth_session cookie>' } })
 
 // when Dougs protects the login with a code sent by email:
 const withCode = new DougsClient({

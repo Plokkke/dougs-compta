@@ -8,6 +8,11 @@ export type Session = { token: string; expiresAt?: number };
 
 export type LoginFn = (email: string, password: string) => Promise<Session>;
 
+/** Dougs renamed `auth_session` in December 2026; tokens opened under the old name are still accepted under this one. */
+export const SESSION_COOKIE = '__Host-auth_session';
+
+export const sessionCookie = (token: string) => `${SESSION_COOKIE}=${token}`;
+
 /** Renew this long before the cookie expiry, so a request never leaves with a dying session. */
 const EXPIRY_MARGIN_MS = 30_000;
 
@@ -25,7 +30,7 @@ export class SessionAuthenticator implements Authenticator {
   }
 
   async cookie(): Promise<string> {
-    return `auth_session=${await this.token()}`;
+    return sessionCookie(await this.token());
   }
 
   async token(): Promise<string> {
@@ -56,9 +61,9 @@ export class SessionAuthenticator implements Authenticator {
 }
 
 export function sessionFromSetCookie(setCookies: string[], now: number): Session {
-  const cookie = setCookies.map(parseSetCookie).find(({ name }) => name === 'auth_session');
+  const cookie = setCookies.map(parseSetCookie).find(({ name }) => name === SESSION_COOKIE);
   if (!cookie?.value) {
-    throw new DougsAuthError('Login response did not set an auth_session cookie');
+    throw new DougsAuthError(`Login response did not set a ${SESSION_COOKIE} cookie`);
   }
   return { token: cookie.value, expiresAt: expiryOf(cookie.attributes, now) };
 }
