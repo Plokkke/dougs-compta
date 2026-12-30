@@ -1,6 +1,6 @@
 import { DougsApiError, DougsAuthError, DougsMfaRequiredError } from './errors';
 import { connection, HttpClient, type ConnectionOptions } from './http';
-import { sessionFromSetCookie, type Session } from './session';
+import { SESSION_COOKIE, sessionCookie, sessionFromSetCookie, type Session } from './session';
 
 export type MfaChallenge = { type: 'email' };
 
@@ -19,7 +19,7 @@ const MFA_REQUIRED =
   'Dougs requires the verification code sent by email: provide onMfaChallenge, or a session token obtained with it';
 
 /**
- * Logging in sets `auth_session` right away, but the session stays unauthenticated until a code, whose email must be
+ * Logging in sets the session cookie right away, but the session stays unauthenticated until a code, whose email must be
  * requested explicitly, is verified. The login response does not say so, hence the probe on `/users/me`.
  */
 export async function login(context: LoginContext, email: string, password: string): Promise<Session> {
@@ -80,7 +80,9 @@ async function verify({ http, now }: LoginContext, session: Session, code: strin
     }),
   );
   const cookies = response.headers.getSetCookie();
-  return cookies.some((cookie) => cookie.startsWith('auth_session=')) ? sessionFromSetCookie(cookies, now()) : session;
+  return cookies.some((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))
+    ? sessionFromSetCookie(cookies, now())
+    : session;
 }
 
 async function isAuthenticated(http: HttpClient, session: Session): Promise<boolean> {
@@ -106,4 +108,4 @@ async function rejectedAsAuthError(request: Promise<Response>): Promise<Response
   }
 }
 
-const cookieOf = ({ token }: Session) => ({ Cookie: `auth_session=${token}` });
+const cookieOf = ({ token }: Session) => ({ Cookie: sessionCookie(token) });

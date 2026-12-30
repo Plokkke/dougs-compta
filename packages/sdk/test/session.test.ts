@@ -6,18 +6,22 @@ import { parseSetCookie, SessionAuthenticator, sessionFromSetCookie } from '../s
 const NOW = Date.parse('2026-01-01T00:00:00Z');
 
 describe('sessionFromSetCookie', () => {
-  it('reads the auth_session cookie and its Max-Age', () => {
-    const session = sessionFromSetCookie(['other=1', 'auth_session=abc=; Path=/; Max-Age=3600; HttpOnly'], NOW);
+  it('ignores the retired auth_session cookie', () => {
+    expect(() => sessionFromSetCookie(['auth_session=; Max-Age=0', 'auth_session=old'], NOW)).toThrow(DougsAuthError);
+  });
+
+  it('reads the __Host-auth_session cookie and its Max-Age', () => {
+    const session = sessionFromSetCookie(['other=1', '__Host-auth_session=abc=; Path=/; Max-Age=3600; HttpOnly'], NOW);
     expect(session).toEqual({ token: 'abc=', expiresAt: NOW + 3_600_000 });
   });
 
   it('falls back to Expires', () => {
-    const session = sessionFromSetCookie(['auth_session=abc; Expires=Thu, 01 Jan 2026 01:00:00 GMT'], NOW);
+    const session = sessionFromSetCookie(['__Host-auth_session=abc; Expires=Thu, 01 Jan 2026 01:00:00 GMT'], NOW);
     expect(session.expiresAt).toBe(NOW + 3_600_000);
   });
 
   it('fails when the login did not set a session', () => {
-    expect(() => sessionFromSetCookie(['auth_session=; Path=/'], NOW)).toThrow(DougsAuthError);
+    expect(() => sessionFromSetCookie(['__Host-auth_session=; Path=/'], NOW)).toThrow(DougsAuthError);
   });
 
   it('parses attribute names case-insensitively', () => {
@@ -41,8 +45,8 @@ describe('SessionAuthenticator', () => {
       () => NOW,
     );
 
-    expect(await auth.cookie()).toBe('auth_session=t1');
-    expect(await auth.cookie()).toBe('auth_session=t1');
+    expect(await auth.cookie()).toBe('__Host-auth_session=t1');
+    expect(await auth.cookie()).toBe('__Host-auth_session=t1');
     expect(logins).toBe(1);
   });
 

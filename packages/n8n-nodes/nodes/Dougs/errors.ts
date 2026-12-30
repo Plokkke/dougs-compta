@@ -4,7 +4,7 @@ import { DougsApiError, DougsMfaRequiredError } from '@plokkke/dougs-compta';
 
 const RENEW_SESSION =
   'Run the Dougs login workflow (Session → Request Code, then Verify Code) to store a fresh session token in the ' +
-  'credentials, or paste the auth_session cookie of a browser session into them.';
+  'credentials, or paste the __Host-auth_session cookie of a browser session into them.';
 
 /** Maps SDK failures to the n8n error types, so the UI shows the HTTP status and what to do next. */
 export function toNodeError(node: INode, error: unknown, itemIndex: number): NodeApiError | NodeOperationError {

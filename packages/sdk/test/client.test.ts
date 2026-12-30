@@ -6,7 +6,7 @@ import { answeringLoginProbe, json, noSleep, scriptedFetch, status, type Reply }
 import { operation, user, vendorInvoice } from './fixtures';
 
 const loginReply = () =>
-  new Response('{}', { headers: [['Set-Cookie', 'auth_session=s3ss10n; Path=/; Max-Age=2592000; HttpOnly']] });
+  new Response('{}', { headers: [['Set-Cookie', '__Host-auth_session=s3ss10n; Path=/; Max-Age=2592000; HttpOnly']] });
 
 function dougs(...replies: Reply[]) {
   const api = scriptedFetch(...replies);
@@ -25,7 +25,7 @@ describe('DougsClient', () => {
 
     await expect(client.getMe()).resolves.toMatchObject({ company: { id: 42 }, locale: 'fr' });
     expect(requests[0]).toMatchObject({ method: 'POST', body: { email: 'jane@example.com', password: 'secret' } });
-    expect(requests[1]?.headers.Cookie).toBe('auth_session=s3ss10n');
+    expect(requests[1]?.headers.Cookie).toBe('__Host-auth_session=s3ss10n');
   });
 
   it('pages through operations until a short page', async () => {

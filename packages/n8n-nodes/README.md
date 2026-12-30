@@ -33,7 +33,7 @@ Dougs protects logins with a code sent by email, which a credential cannot type.
 session token, valid about a month, and fails with an explicit "session expired" error once it is gone. Two ways to
 keep it fresh:
 
-- **By hand**: log in to app.dougs.fr, copy the `auth_session` cookie into **Session Token**.
+- **By hand**: log in to app.dougs.fr, copy the `__Host-auth_session` cookie into **Session Token**.
 - **With a workflow**, fully automated, using the **Session** operations:
 
 ```
